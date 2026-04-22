@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学校防犯シミュレーター</title>
+    <style>
+        /* --- デザイン変数 --- */
+        :root {
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --primary-color: #5d6d7e; /* 落ち着いた紺色 */
+            --accent-color: #aeb6bf;
+            --text-main: #2c3e50;
+            --text-sub: #546e7a;
+            --safe-bg: #e8f5e9;
+            --caution-bg: #fff3e0;
+            --border-radius: 12px;
+            --transition: all 0.3s ease;
+        }
+
+        /* --- 基本レイアウト --- */
+        body {
+            font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            line-height: 1.7;
+        }
+
+        #app {
+            max-width: 650px;
+            width: 100%;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        /* --- タイトル・進捗 --- */
+        h1 { font-size: 1.6rem; text-align: center; margin-bottom: 1rem; color: var(--primary-color); }
+        
+        .progress-container {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .progress-bar-bg {
+            background: #dee2e6;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        .progress-bar-fill {
+            background: var(--primary-color);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        /* --- メッセージエリア --- */
+        .notice {
+            background-color: #fdfdfd;
+            border: 1px solid var(--accent-color);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+        }
+
+        .situation-box {
+            background-color: #f8f9fb;
+            padding: 20px;
+            border-left: 5px solid var(--primary-color);
+            border-radius: 4px;
+            margin-bottom: 25px;
+            font-weight: 500;
+        }
+
+        .update-box {
+            background-color: #fff9db;
+            border-left: 5px solid #fcc419;
+            padding: 20px;
+            border-radius: 4px;
+            margin-bottom: 25px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        /* --- フォーム・ボタン --- */
+        .choice-group { margin-bottom: 20px; }
+
+        .choice-button {
+            display: block;
+            width: 100%;
+            padding: 20px;
+            margin-bottom: 10px;
+            background-color: #fff;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            text-align: left;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .choice-button:hover {
+            border-color: var(--primary-color);
+            background-color: #f8f9fa;
+        }
+
+        .choice-button.selected {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .memo-area {
+            margin-top: 10px;
+            margin-bottom: 30px;
+        }
+
+        .memo-label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            margin-bottom: 5px;
+            padding-left: 5px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 70px;
+            padding: 12px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 1rem;
+            resize: none;
+        }
+
+        .btn-next {
+            display: block;
+            width: 100%;
+            padding: 18px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn-next:disabled { background-color: #ccc; cursor: not-allowed; }
+
+        /* --- 結果カード --- */
+        .result-card {
+            background: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        .result-header {
+            font-weight: bold;
+            font-size: 1.2rem;
+            border-bottom: 2px solid var(--primary-color);
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+        }
+        .result-phase-title {
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+        }
+        .result-memo {
+            background: #f1f3f5;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            margin: 5px 0 10px 0;
+            color: #495057;
+        }
+        .result-commentary {
+            background: var(--safe-bg);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            border: 1px solid #c3e6cb;
+        }
+
+        /* --- 共通表示制御 --- */
+        .hidden { display: none; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="screen-start" class="card">
+        <h1>学校防犯シミュレーター</h1>
+        <div class="notice">
+            <strong>【学習の前に】</strong><br>
+            不審者対応には「たった一つの絶対的な正解」があるわけではありません。この教材は、変化する状況の中で**「より安全な選択肢はどれか」「リスクを減らすにはどうすべきか」**を自分自身で考えるためのものです。
+        </div>
+        <p style="color: var(--text-sub);">
+            全5つの場面を通じて、追加情報が入った際に自分の判断をどうアップデートするか体験してみましょう。
+        </p>
+        <button class="btn-next" onclick="startApp()">シミュレーションを開始する</button>
+    </div>
+
+    <div id="screen-game" class="hidden">
+        <div class="progress-container">
+            <span id="progress-text" style="font-size: 0.9rem; color: var(--text-sub);"></span>
+            <div class="progress-bar-bg">
+                <div id="progress-bar" class="progress-bar-fill"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 id="scenario-title" style="margin-top: 0;"></h2>
+            
+            <div id="situation-text" class="situation-box"></div>
+            <div id="update-text" class="update-box hidden"></div>
+
+            <div id="choices-area" class="choice-group"></div>
+
+            <div class="memo-area">
+                <label class="memo-label">判断の理由（任意）:</label>
+                <textarea id="memo-input" placeholder="なぜその行動を選んだか、自分なりの考えを記入してください"></textarea>
+            </div>
+
+            <button id="next-button" class="btn-next" onclick="handleNext()" disabled>決定して次へ</button>
+        </div>
+    </div>
+
+    <div id="screen-result" class="hidden">
+        <h1>振り返りと検討</h1>
+        <p style="text-align: center; color: var(--text-sub); margin-bottom: 30px;">
+            自分の判断と、専門的な観点からの解説を読み合わせてみましょう。
+        </p>
+        <div id="result-list"></div>
+        <button class="btn-next" onclick="location.reload()">最初からやり直す</button>
+    </div>
+</div>
+
+<script>
+/* --- シナリオデータ --- */
+const scenarios = [
+    {
+        id: 1,
+        title: "場面1：教室にいる",
+        phase1: {
+            situation: "あなたは3階の教室にいます。先生はいません。廊下が少しざわついています。不審者情報が校内に流れましたが、場所はまだはっきりしていません。",
+            choices: [
+                { id: "A", text: "教室に残って、鍵をかけられるか確認する", result: "周囲の状況が不明な時は、施錠できる場所にとどまることで安全性が高まります。移動のリスクを避ける有力な判断です。" },
+                { id: "B", text: "玄関方向へ向かって外に出ようとする", result: "位置が不明なままの移動は、不審者と鉢合わせる危険が増える可能性があります。経路の安全が確実でない場合は慎重さが必要です。" },
+                { id: "C", text: "屋上方向へ移動する", result: "一時的に距離は取れますが、屋上は行き止まりのため逃げ場を失う危険が増える可能性があります。最終手段としての検討が望ましいです。" }
+            ]
+        },
+        phase2: {
+            update: "追加情報：不審者は1階玄関付近で目撃されたという連絡が入りました。",
+            choices: [
+                { id: "A", text: "そのまま教室に残り、静かに待機する", result: "不審者が1階にいるなら、3階の教室でバリケードを築くのはより安全な判断と言えます。静穏を保つのも重要です。" },
+                { id: "B", text: "別の階段から外に出られないか考える", result: "不審者の位置から遠ざかる方向へ脱出するのは有効な選択肢です。ただし、移動中の遭遇リスクを常に考慮する必要があります。" },
+                { id: "C", text: "屋上へ向かう", result: "1階から離れる意図は正しいですが、建物内に留まるなら施錠できる教室の方が安全を確保しやすい場合があります。" }
+            ]
+        }
+    },
+    {
+        id: 2,
+        title: "場面2：廊下にいる",
+        phase1: {
+            situation: "あなたは2階の廊下にいます。休み時間で、近くに数人の生徒がいます。不審者情報が流れましたが、どこにいるかは分かりません。",
+            choices: [
+                { id: "A", text: "近くの教室に入る", result: "無防備な廊下から、壁と扉のある空間へ移動するのは、この条件ではより安全な判断です。" },
+                { id: "B", text: "玄関方向へ向かう", result: "外に出られれば理想的ですが、不審者の位置が不明な段階では、1階へ下りることで接触の危険が増える可能性があります。" },
+                { id: "C", text: "上の階へ向かう", result: "1階から離れることでリスクを減らせる可能性はありますが、移動時間が長くなるほど遭遇率も上がる点に注意が必要です。" }
+            ]
+        },
+        phase2: {
+            update: "追加情報：1階で大きな物音がしたという話が広がっています。ただし、確かな情報かは分かりません。",
+            choices: [
+                { id: "A", text: "近くの教室に入り、静かに情報を待つ", result: "情報が錯綜している時、その場で安全な個室を確保して身を潜めるのは、リスクを最小限にする合理的な判断です。" },
+                { id: "B", text: "急いで階段を下りて外へ出る", result: "「1階に何かがある」可能性が高い場合、下方向への移動は自分から危険に近づくことになり、危険が増える可能性があります。" },
+                { id: "C", text: "さらに上の階に移動して様子を見る", result: "音のする場所から距離を取る判断ですが、移動中に他の危険がないか、また移動先が袋小路でないかの確認が重要です。" }
+            ]
+        }
+    },
+    {
+        id: 3,
+        title: "場面3：トイレに一人でいる",
+        phase1: {
+            situation: "あなたはトイレに一人でいます。放送は流れましたが、内容がよく聞き取れません。廊下の様子も分かりません。",
+            choices: [
+                { id: "A", text: "すぐにトイレを出て、周囲を確認する", result: "視界が開けるメリットはありますが、廊下の安全が不明なまま飛び出すと、不審者と至近距離で遭遇する危険が増える可能性があります。" },
+                { id: "B", text: "少し静かに様子をうかがう", result: "音に集中し、情報を整理する時間を稼ぐのは、この条件ではより安全な判断です。個室は一時的な隠れ場所になります。" },
+                { id: "C", text: "窓や音の様子から外の状況を探る", result: "直接外に出る前に情報を得ようとする行動は合理的です。周囲の異変を察知することで、次の動作の安全性を高められます。" }
+            ]
+        },
+        phase2: {
+            update: "追加情報：廊下を走る足音が聞こえましたが、誰なのかは分かりません。",
+            choices: [
+                { id: "A", text: "すぐに飛び出して別の場所へ向かう", result: "正体不明の足音に向かって飛び出すのは、非常に危険が増える可能性があります。相手が通り過ぎるのを待つ慎重さが必要です。" },
+                { id: "B", text: "足音が遠ざかるまで待ってから動く", result: "危険が近くにある可能性がある場合、やり過ごすのは有力な判断です。遠ざかる音を確認してから、安全な部屋を目指しましょう。" },
+                { id: "C", text: "近くの安全そうな教室へ移ることを考える", result: "トイレに留まるよりも、施錠可能な教室へ移動したいという意図は正しいです。足音の正体を見極めた上で慎重に動きましょう。" }
+            ]
+        }
+    },
+    {
+        id: 4,
+        title: "場面4：階段の近くにいる",
+        phase1: {
+            situation: "あなたは階段の近くにいます。下の階から何か音がしました。近くには先生はいません。",
+            choices: [
+                { id: "A", text: "下の階へ向かう", result: "音がした方向（不審者がいるかもしれない方向）へ向かうことは、この条件では危険が増える可能性が非常に高いです。" },
+                { id: "B", text: "上の階へ向かう", result: "音のする方向から物理的な距離を即座に取るのは、リスク回避の面でより安全な判断と言えます。" },
+                { id: "C", text: "近くの部屋に入る", result: "むやみに階段を動かず、すぐに隠れられる場所を確保するのは有力な判断です。移動中の無防備な時間を減らせます。" }
+            ]
+        },
+        phase2: {
+            update: "追加情報：下の階から『早く逃げて』という声が聞こえましたが、誰の声かは分かりません。",
+            choices: [
+                { id: "A", text: "声を信じて下へ向かう", result: "助けを呼ぶ声であっても、誘い出しの可能性を否定できません。正体不明の声に向かっていくのは危険が増える可能性があります。" },
+                { id: "B", text: "上階または近くの部屋へ移動して危険から離れる", result: "不確かな情報に左右されず、危険（音や声）の源から距離を置く判断は、自身の安全を確保する上でより安全な判断です。" },
+                { id: "C", text: "その場で少し様子を見て追加情報を待つ", result: "短時間の静止は情報収集に役立ちますが、階段のような無防備な場所では、長くとどまることでリスクが増える可能性もあります。" }
+            ]
+        }
+    },
+    {
+        id: 5,
+        title: "場面5：校外に出た直後",
+        phase1: {
+            situation: "あなたは学校の外に出ました。周囲に人はあまり多くありません。近くには、交番方向と人が多そうな通りの二つの方向があります。",
+            choices: [
+                { id: "A", text: "交番方向へ向かう", result: "警察という確実な支援がある場所を目指すのは、この条件では非常に安全性の高い判断です。" },
+                { id: "B", text: "人が多そうな通りへ向かう", result: "「人の目」がある場所へ逃げるのは防犯の基本です。店舗や通行人の助けが得られる可能性があり、より安全な判断です。" },
+                { id: "C", text: "学校の近くで友達を待つ", result: "友人を思う気持ちは大切ですが、現場付近に留まることは、追ってきた不審者と遭遇する危険が増える可能性があります。" }
+            ]
+        },
+        phase2: {
+            update: "追加情報：交番方向はやや遠く、人が多そうな通りのほうが近いことが分かりました。",
+            choices: [
+                { id: "A", text: "そのまま交番方向へ向かう", result: "目的地は安全ですが、到着までに時間がかかる場合、その経路の安全も考慮する必要があります。" },
+                { id: "B", text: "まず近い人通りのある通りへ向かう", result: "まずは最短距離で「一人の状態」を脱するのは、リスクを減らす上でより安全な判断です。そこから通報等の助けを呼びましょう。" },
+                { id: "C", text: "学校の様子が気になるので近くから見守る", result: "野次馬的な行動は、二次被害に遭う危険が増える可能性があります。まずは自分の安全を最優先し、現場から離れるべきです。" }
+            ]
+        }
+    }
+];
+
+/* --- 状態管理 --- */
+let currentIndex = 0;
+let currentPhase = 1;
+let selectedChoice = null;
+let answers = [];
+
+/* --- 関数: アプリ開始 --- */
+function startApp() {
+    document.getElementById('screen-start').classList.add('hidden');
+    document.getElementById('screen-game').classList.remove('hidden');
+    loadScenario();
+}
+
+/* --- 関数: シナリオ読み込み --- */
+function loadScenario() {
+    const s = scenarios[currentIndex];
+    const total = scenarios.length;
+    const progressPerc = ((currentIndex) / total) * 100;
+    
+    // UI更新
+    document.getElementById('progress-text').innerText = `進行状況: 場面 ${currentIndex + 1} / ${total}`;
+    document.getElementById('progress-bar').style.width = `${progressPerc}%`;
+    document.getElementById('scenario-title').innerText = s.title;
+    document.getElementById('memo-input').value = "";
+    document.getElementById('next-button').disabled = true;
+    selectedChoice = null;
+
+    if (currentPhase === 1) {
+        document.getElementById('situation-text').innerText = s.phase1.situation;
+        document.getElementById('update-text').classList.add('hidden');
+        renderChoices(s.phase1.choices);
+    } else {
+        document.getElementById('update-text').innerText = s.phase2.update;
+        document.getElementById('update-text').classList.remove('hidden');
+        renderChoices(s.phase2.choices);
+    }
+}
+
+/* --- 関数: 選択肢表示 --- */
+function renderChoices(choices) {
+    const area = document.getElementById('choices-area');
+    area.innerHTML = "";
+    choices.forEach(c => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-button';
+        btn.innerText = c.text;
+        btn.onclick = () => {
+            // 選択状態の視覚効果
+            document.querySelectorAll('.choice-button').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedChoice = c;
+            document.getElementById('next-button').disabled = false;
+        };
+        area.appendChild(btn);
+    });
+}
+
+/* --- 関数: 次へ進む処理 --- */
+function handleNext() {
+    const memo = document.getElementById('memo-input').value;
+    
+    if (currentPhase === 1) {
+        // Phase 1 保存
+        answers.push({
+            title: scenarios[currentIndex].title,
+            p1Text: selectedChoice.text,
+            p1Memo: memo || "（記入なし）",
+            p1Res: selectedChoice.result
+        });
+        currentPhase = 2;
+        loadScenario();
+    } else {
+        // Phase 2 保存
+        let currentAns = answers[answers.length - 1];
+        currentAns.p2Text = selectedChoice.text;
+        currentAns.p2Memo = memo || "（記入なし）";
+        currentAns.p2Res = selectedChoice.result;
+
+        if (currentIndex < scenarios.length - 1) {
+            currentIndex++;
+            currentPhase = 1;
+            loadScenario();
+        } else {
+            document.getElementById('progress-bar').style.width = `100%`;
+            showResults();
+        }
+    }
+}
+
+/* --- 関数: 結果表示 --- */
+function showResults() {
+    document.getElementById('screen-game').classList.add('hidden');
+    document.getElementById('screen-result').classList.remove('hidden');
+    
+    const list = document.getElementById('result-list');
+    list.innerHTML = "";
+    
+    answers.forEach((ans) => {
+        const div = document.createElement('div');
+        div.className = 'result-card';
+        div.innerHTML = `
+            <div class="result-header">${ans.title}</div>
+            
+            <div class="result-phase-title">● 1回目の判断</div>
+            <div style="margin-bottom:5px;">${ans.p1Text}</div>
+            <div class="memo-label">理由メモ:</div>
+            <div class="result-memo">${ans.p1Memo}</div>
+            
+            <div class="result-phase-title">● 2回目の判断（追加情報を受けて）</div>
+            <div style="margin-bottom:5px;">${ans.p2Text}</div>
+            <div class="memo-label">理由メモ:</div>
+            <div class="result-memo">${ans.p2Memo}</div>
+            
+            <div class="result-phase-title">💡 この行動への解説</div>
+            <div class="result-commentary">${ans.p2Res}</div>
+        `;
+        list.appendChild(div);
+    });
+    window.scrollTo(0, 0);
+}
+</script>
+
+</body>
+</html>
